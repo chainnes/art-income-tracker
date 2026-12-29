@@ -36,7 +36,7 @@ export async function phpRates(): Promise<Record<string, number>> {
       await sql(
         `insert into fx_rates (currency, php_per_unit, as_of, fetched_at)
          values ($1, $2, $3, now())
-         on conflict (currency) do update set php_per_unit = excluded.php_per_unit, as_of = excluded.as_of, fetched_at = now()`,
+         on conflict (currency) do update set php_per_unit = excluded.php_per_unit, as_of = excluded.as_of, fetched_at = datetime('now')`,
         [currency, phpPerUnit, asOf],
       );
     }

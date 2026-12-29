@@ -1,0 +1,3 @@
+# Auth stays off unless AUTH_ENABLED=true.
+# OWNER_PASSWORD and SESSION_SECRET are only needed when auth is turned on.
+AUTH_ENABLED=false

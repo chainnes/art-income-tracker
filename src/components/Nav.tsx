@@ -1,8 +1,3 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-
 const LINKS = [
   { href: "/", label: "Home" },
   { href: "/opportunities", label: "Opportunities" },
@@ -11,14 +6,21 @@ const LINKS = [
   { href: "/settings", label: "Settings" },
 ];
 
-export function Nav() {
-  const path = usePathname();
+export function Nav({ path, onNavigate }: { path: string; onNavigate: (href: string) => void }) {
   return (
     <nav className="nav" aria-label="Main">
       {LINKS.map((link) => (
-        <Link key={link.href} href={link.href} className={path === link.href ? "active" : ""}>
+        <a
+          key={link.href}
+          href={link.href}
+          className={path === link.href ? "active" : ""}
+          onClick={(event) => {
+            event.preventDefault();
+            onNavigate(link.href);
+          }}
+        >
           {link.label}
-        </Link>
+        </a>
       ))}
     </nav>
   );

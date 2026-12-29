@@ -53,6 +53,29 @@ export function parseOnlyHiringJobs(payload: unknown): RawOpportunity[] {
   return out;
 }
 
+export function parseOnlyHiringRss(xml: string, fallback: Category = "art_design"): RawOpportunity[] {
+  return parseRssItems(xml).flatMap((item) => {
+    const title = item.title.replace(/\s+\(r\/[^)]+\)\s*$/, "");
+    const summary = item.description;
+    const payMatch = summary.match(/^([^.]{0,80})\./);
+    const parsed = base({
+      source: "onlyhiring",
+      sourceId: item.guid || item.link,
+      title,
+      category: inferCategory(title, summary, fallback),
+      link: item.link,
+      deadline: null,
+      payOrCost: payMatch ? payMatch[1] : "Pay not listed",
+      payoutText: summary,
+      locationText: "Remote / unlisted",
+      employmentText: "Freelance",
+      summary,
+      postedAt: parseLooseDate(item.pubDate),
+    });
+    return parsed ? [parsed] : [];
+  });
+}
+
 export function parseJobicyJobs(payload: unknown): RawOpportunity[] {
   const jobs = Array.isArray((payload as { jobs?: unknown }).jobs) ? (payload as { jobs: Array<Record<string, unknown>> }).jobs : [];
   return jobs.flatMap((job) => {

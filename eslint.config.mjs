@@ -1,16 +1,25 @@
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { FlatCompat } from "@eslint/eslintrc";
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
 
-const compat = new FlatCompat({
-  baseDirectory: dirname(fileURLToPath(import.meta.url)),
-});
-
-const eslintConfig = [
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
+export default [
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
   {
-    ignores: [".next/**", "node_modules/**", "cursor/**", ".pglite/**", "tmp/**", "next-env.d.ts"],
+    ignores: ["dist/**", "node_modules/**", ".wrangler/**", "tmp/**", ".next/**"],
+  },
+  {
+    files: ["scripts/**/*.mjs", "scripts/**/*.ts"],
+    languageOptions: {
+      globals: { process: "readonly", console: "readonly" },
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+    },
   },
 ];
-
-export default eslintConfig;

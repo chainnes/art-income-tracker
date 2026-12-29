@@ -5,7 +5,7 @@ import {
   parseHimalayasJobs,
   parseIndieBridgeAtom,
   parseJobicyJobs,
-  parseOnlyHiringJobs,
+  parseOnlyHiringRss,
   parseRemoteOkJobs,
   parseRemotiveJobs,
   parseWorkingNomadsJobs,
@@ -54,8 +54,19 @@ export const SOURCES: SourceDef[] = [
     id: "onlyhiring",
     name: "Only Hiring",
     homepage: "https://onlyhiring.hassandev.me/",
-    terms: "Public JSON API and RSS documented for reuse; applications stay on the original post.",
-    fetch: async () => parseOnlyHiringJobs(await getJson("https://onlyhiring.hassandev.me/api/jobs")),
+    terms: "Public RSS feeds documented for reuse; applications stay on the original post.",
+    fetch: async () => {
+      const feeds: Array<[string, "art_design" | "voice_music" | "songwriting"]> = [
+        ["https://onlyhiring.hassandev.me/feed.xml?role=art_illustration", "art_design"],
+        ["https://onlyhiring.hassandev.me/feed.xml?role=design", "art_design"],
+        ["https://onlyhiring.hassandev.me/feed.xml?role=audio_music_voice", "voice_music"],
+        ["https://onlyhiring.hassandev.me/feed.xml?role=video_animation", "art_design"],
+        ["https://onlyhiring.hassandev.me/feed.xml?role=writing_content", "songwriting"],
+      ];
+      const batches = [];
+      for (const [url, fallback] of feeds) batches.push(parseOnlyHiringRss(await getText(url), fallback));
+      return batches.flat();
+    },
   },
   {
     id: "jobicy",
