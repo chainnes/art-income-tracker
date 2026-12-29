@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.pglite/
+tmp/
+out/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store

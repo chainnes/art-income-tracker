@@ -1,0 +1,18 @@
+{
+  "jobs": [
+    {
+      "title": "Video Editor",
+      "excerpt": "Part-time remote video editor. PayPal invoices accepted.",
+      "categories": ["Video"],
+      "locationRestrictions": ["Philippines"],
+      "employmentType": "Part Time",
+      "applicationLink": "https://himalayas.app/companies/example/jobs/video-editor",
+      "guid": "himalayas-video-editor",
+      "expiryDate": 1802998148,
+      "pubDate": 1767000000,
+      "minSalary": null,
+      "maxSalary": null,
+      "currency": null
+    }
+  ]
+}

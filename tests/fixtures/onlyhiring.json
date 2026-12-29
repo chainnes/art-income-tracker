@@ -1,0 +1,47 @@
+{
+  "jobs": [
+    {
+      "id": "art1",
+      "url": "https://onlyhiring.hassandev.me/jobs/art1",
+      "title": "Character illustration commission",
+      "role": "art_illustration",
+      "summary": "Paid character art. PayPal accepted. Remote worldwide.",
+      "employmentType": "freelance_project",
+      "pay": { "text": "$120 via PayPal" },
+      "location": "Worldwide",
+      "postedAt": "2026-12-20T00:00:00.000Z",
+      "expired": false,
+      "filled": false,
+      "adult": false,
+      "scam": { "score": 0.1 }
+    },
+    {
+      "id": "voiceclone",
+      "url": "https://onlyhiring.hassandev.me/jobs/voiceclone",
+      "title": "Voice actor for AI training dataset",
+      "role": "audio_music_voice",
+      "summary": "Record lines so we can clone your voice for model training.",
+      "employmentType": "freelance_project",
+      "pay": { "text": "$200" },
+      "location": "Worldwide",
+      "postedAt": "2026-12-20T00:00:00.000Z",
+      "expired": false,
+      "filled": false,
+      "adult": false,
+      "scam": { "score": 0.1 }
+    },
+    {
+      "id": "spam",
+      "url": "https://onlyhiring.hassandev.me/jobs/spam",
+      "title": "Logo design",
+      "role": "design",
+      "summary": "Need a logo",
+      "employmentType": "freelance_project",
+      "pay": { "text": "$20" },
+      "expired": false,
+      "filled": false,
+      "adult": false,
+      "scam": { "score": 0.8 }
+    }
+  ]
+}
