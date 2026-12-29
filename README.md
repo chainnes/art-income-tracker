@@ -12,16 +12,18 @@ The live address is meant to be `https://art-income-tracker.pages.dev`. If that 
 - Automatic archive of expired items
 - Earnings log with PHP conversion and monthly totals
 - Digest preview, plus a GitHub Actions email that skips until Gmail secrets exist
-- Owner-only sign-in. The password is a Pages secret, not a value in the code
+- Opens directly for this prototype. Owner sign-in code is present but off unless `AUTH_ENABLED` is set to `true`
+- Basic rate limiting on write API routes
 
 ## Architecture
 
 ```mermaid
 flowchart TD
     A[Chai opens art-income-tracker.pages.dev] --> B[Pages Functions middleware]
-    B --> C{Signed session cookie?}
-    C -->|No| D[Login page]
-    C -->|Yes| E[React app]
+    B --> C{AUTH_ENABLED?}
+    C -->|No| E[React app]
+    C -->|Yes| D[Optional owner sign-in]
+    D --> E
     E --> F[Pages Functions API]
     F --> G[(D1 database art-income-tracker)]
     E --> H[Fetch one public source at a time]
@@ -43,7 +45,7 @@ flowchart TD
 | Hosting | Cloudflare Pages, free tier |
 | API | Pages Functions |
 | Database | D1, binding `DB`, database name `art-income-tracker` |
-| Sign-in | `OWNER_PASSWORD` and `SESSION_SECRET` Pages secrets |
+| Sign-in | Off by default. Optional later with `AUTH_ENABLED=true` plus Pages secrets |
 | Front end | Vite, React, TypeScript |
 | Email | GitHub Actions with Gmail SMTP; Resend optional |
 
@@ -51,10 +53,8 @@ flowchart TD
 
 1. Use Node.js 20 or newer.
 2. Run `npm install`.
-3. Copy `.dev.vars.example` to `.dev.vars` and set local values for `OWNER_PASSWORD` and `SESSION_SECRET`.
-4. Apply local migrations: `npx wrangler d1 migrations apply art-income-tracker --local`.
-5. Run `npm run dev` and open the local Pages URL.
-6. Sign in with the local owner password.
+3. Apply local migrations: `npx wrangler d1 migrations apply art-income-tracker --local`.
+4. Run `npm run dev` and open the local Pages URL. The prototype opens without a password.
 
 ## Cloudflare deploy
 
@@ -67,17 +67,17 @@ When they are present, the workflow creates the D1 database and Pages project if
 
 Create an API token that can edit Cloudflare Pages, D1, and Workers scripts for account `078c2c1d4c92050dc70ab1eea3b62941`. Store the token and that account id as the two repository secrets above.
 
-After the first deploy, add these **Pages secrets** on the `art-income-tracker` project. They are not GitHub secrets:
+The prototype does not need an owner password. `AUTH_ENABLED` stays `false` in `wrangler.jsonc`.
 
-- `OWNER_PASSWORD` — the password Chai types to open the app
-- `SESSION_SECRET` — a long random string used to sign the session cookie
+To turn sign-in on later, set `AUTH_ENABLED` to `true` and add these Pages secrets:
+
+- `OWNER_PASSWORD`
+- `SESSION_SECRET`
 
 ```sh
 npx wrangler pages secret put OWNER_PASSWORD --project-name art-income-tracker
 npx wrangler pages secret put SESSION_SECRET --project-name art-income-tracker
 ```
-
-Redeploy after adding the secrets if the current deployment started before they existed.
 
 ## Turn on email
 
@@ -99,7 +99,7 @@ Optional: `RESEND_API_KEY`, `DIGEST_FROM`, and repository variable `DIGEST_FREQU
 
 ## Usage
 
-1. Open the Pages URL and sign in.
+1. Open the Pages URL. The prototype opens without a password.
 2. Fetch new items, one public source at a time.
 3. Review items marked **Needs review**.
 4. Add Manila auditions or private leads by hand.

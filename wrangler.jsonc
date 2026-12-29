@@ -3,6 +3,9 @@
   "name": "art-income-tracker",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-12-29",
+  "vars": {
+    "AUTH_ENABLED": "false"
+  },
   "d1_databases": [
     {
       "binding": "DB",

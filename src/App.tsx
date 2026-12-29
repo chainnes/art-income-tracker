@@ -13,7 +13,8 @@ function currentPath(): string {
 export function App() {
   const [path, setPath] = useState(currentPath());
   const [ready, setReady] = useState(false);
-  const [signedIn, setSignedIn] = useState(false);
+  const [authEnabled, setAuthEnabled] = useState(false);
+  const [signedIn, setSignedIn] = useState(true);
   const [configured, setConfigured] = useState(true);
 
   useEffect(() => {
@@ -22,6 +23,7 @@ export function App() {
     fetch("/api/session")
       .then((response) => response.json())
       .then((data) => {
+        setAuthEnabled(Boolean(data.authEnabled));
         setSignedIn(Boolean(data.signedIn));
         setConfigured(data.configured !== false);
         setReady(true);
@@ -55,19 +57,19 @@ export function App() {
   async function logout() {
     await fetch("/api/logout", { method: "POST" });
     setSignedIn(false);
-    go("/login");
+    go("/");
   }
 
   if (!ready) return <p className="banner" style={{ margin: 24 }}>Loading…</p>;
 
-  if (!signedIn || path === "/login") {
+  if (authEnabled && !signedIn) {
     return (
       <main className="shell">
         <h1 className="brand">Art Income Tracker</h1>
         <section className="panel">
           <h2>Owner sign-in</h2>
-          <p className="muted">This tracker is private. Enter the owner password stored as a Cloudflare Pages secret.</p>
-          {!configured ? <p className="banner">Sign-in is not configured yet. Add the OWNER_PASSWORD and SESSION_SECRET Pages secrets.</p> : null}
+          <p className="muted">Sign-in is turned on. Enter the owner password stored as a Cloudflare Pages secret.</p>
+          {!configured ? <p className="banner">Sign-in is enabled, but OWNER_PASSWORD and SESSION_SECRET are not set.</p> : null}
           <form className="grid" onSubmit={onLogin}>
             <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>
             <button className="btn" type="submit">Sign in</button>
@@ -84,7 +86,7 @@ export function App() {
           <h1 className="brand">Art Income Tracker</h1>
           <p className="lede">Opportunities, deadlines, and earnings for a Philippines-based art practice.</p>
         </div>
-        <button className="btn ghost" onClick={logout}>Sign out</button>
+        {authEnabled ? <button className="btn ghost" onClick={logout}>Sign out</button> : null}
       </header>
       <Nav path={path} onNavigate={go} />
       {path === "/opportunities" ? <OpportunitiesPage /> : null}

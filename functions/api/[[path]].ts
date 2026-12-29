@@ -1,5 +1,6 @@
 import {
   authConfigured,
+  authEnabled,
   clearSessionCookie,
   createSessionCookie,
   hasValidSession,
@@ -7,6 +8,7 @@ import {
   sameOrigin,
   type AuthEnv,
 } from "../../src/lib/auth";
+import { allowWrite, clientKey } from "../../src/lib/rate-limit";
 import { setDb, type SqlDb } from "../../src/lib/db";
 import { buildDigest } from "../../src/lib/digest";
 import { monthlyTotals } from "../../src/lib/earnings";
@@ -41,14 +43,23 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
   if (!sameOrigin(request)) return json({ error: "Forbidden" }, 403);
 
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    if (!allowWrite(`${clientKey(request)}:${path}`)) {
+      return json({ error: "Too many requests. Wait a minute and try again." }, 429);
+    }
+  }
+
   if (path === "/api/session" && request.method === "GET") {
+    const enabled = authEnabled(context.env);
     return json({
-      signedIn: await hasValidSession(request, context.env),
-      configured: authConfigured(context.env),
+      authEnabled: enabled,
+      signedIn: !enabled || (await hasValidSession(request, context.env)),
+      configured: !enabled || authConfigured(context.env),
     });
   }
 
   if (path === "/api/login" && request.method === "POST") {
+    if (!authEnabled(context.env)) return json({ ok: true, authEnabled: false });
     if (!authConfigured(context.env)) return json({ error: "Sign-in is not configured yet" }, 503);
     const body = (await request.json().catch(() => ({}))) as { password?: string };
     if (!(await passwordMatches(context.env, String(body.password ?? "")))) {

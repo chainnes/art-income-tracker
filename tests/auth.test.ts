@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createSessionCookie, hasValidSession, passwordMatches } from "../src/lib/auth";
 
-const env = { OWNER_PASSWORD: "correct-horse", SESSION_SECRET: "session-secret-value" };
+const env = { AUTH_ENABLED: "true", OWNER_PASSWORD: "correct-horse", SESSION_SECRET: "session-secret-value" };
 
 describe("owner sign-in", () => {
   it("accepts the owner password and rejects a wrong one", async () => {

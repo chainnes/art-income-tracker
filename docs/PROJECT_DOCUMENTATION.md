@@ -7,7 +7,7 @@ This note is for Chai. The app now lives on Cloudflare Pages, not Grok Build.
 There are five parts:
 
 1. **Cloudflare Pages** serves the React screens from `https://art-income-tracker.pages.dev`.
-2. **Pages Functions** handle sign-in and the API.
+2. **Pages Functions** handle the API, optional sign-in, and write rate limits.
 3. **D1** stores opportunities, earnings, settings, fetch history, and exchange rates.
 4. **Public feeds** supply new opportunities.
 5. **GitHub Actions** deploys the site and sends the email digest.
@@ -16,10 +16,11 @@ The free Cloudflare plan is the target. A refresh fetches one source per request
 
 ## Data flow
 
-1. You open the Pages URL.
-2. If the session cookie is missing, the login page asks for the owner password.
-3. The password is checked against the `OWNER_PASSWORD` Pages secret. The code never contains that password.
-4. After sign-in, the API reads and writes only the owner rows in D1.
+1. You open the Pages URL. The prototype opens directly.
+2. `AUTH_ENABLED` is `false`, so no owner password is required.
+3. Write requests are rate-limited.
+4. The API reads and writes the owner rows in D1.
+5. If sign-in is turned on later, the password is checked against the `OWNER_PASSWORD` Pages secret.
 5. **Fetch new items** calls the API once per source.
 6. Each listing is normalized, filtered, and saved.
 7. Expired items are archived.
@@ -33,16 +34,17 @@ The scheduled email still runs in GitHub Actions. It fetches public sources and 
 1. In GitHub, add repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 2. Push or merge to `main`.
 3. The deploy workflow creates D1 database `art-income-tracker` if needed, applies migrations, and runs `wrangler pages deploy dist --project-name art-income-tracker`.
-4. In the Cloudflare dashboard, open the Pages project and add secrets `OWNER_PASSWORD` and `SESSION_SECRET`.
-5. Open the `pages.dev` URL from the deploy log and sign in.
+4. Open the `pages.dev` URL from the deploy log. No owner password is required while `AUTH_ENABLED` is `false`.
+5. Leave `OWNER_PASSWORD` and `SESSION_SECRET` unset unless you later turn sign-in on.
 
 If the repository secrets are absent, the workflow prints that deploy was skipped and exits successfully.
 
 ## Beginner-friendly code walkthrough
 
-- `functions/_middleware.ts` blocks the app and API until the session cookie is valid.
-- `functions/api/[[path]].ts` is the API: login, opportunities, earnings, digest, settings, and sources.
-- `src/lib/auth.ts` checks the password and signs the session cookie with `SESSION_SECRET`.
+- `functions/_middleware.ts` enforces sign-in only when `AUTH_ENABLED` is `true`.
+- `functions/api/[[path]].ts` is the API: opportunities, earnings, digest, settings, sources, and optional login.
+- `src/lib/auth.ts` holds the optional password and session-cookie code.
+- `src/lib/rate-limit.ts` limits repeated write requests.
 - `src/lib/repo.ts` reads and writes D1.
 - `src/lib/filters.ts` holds the standing rules.
 - `src/pages/` contains the screens.
@@ -60,4 +62,4 @@ If the repository secrets are absent, the workflow prints that deploy was skippe
 
 > I keep a private tracker for art income. It watches public gig, grant, and contest feeds, keeps work that is open to the Philippines and payable here, and ignores anything that wants AI training or voice cloning. I review every lead before I apply. When a project pays, I log it so I can see monthly totals in pesos.
 
-Do not share the owner password, Pages secrets, or Cloudflare token.
+Do not share the Cloudflare token. If sign-in is turned on later, do not share the owner password either.

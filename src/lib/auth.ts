@@ -2,9 +2,14 @@ const COOKIE = "ait_session";
 const encoder = new TextEncoder();
 
 export type AuthEnv = {
+  AUTH_ENABLED?: string;
   OWNER_PASSWORD?: string;
   SESSION_SECRET?: string;
 };
+
+export function authEnabled(env: AuthEnv): boolean {
+  return env.AUTH_ENABLED?.trim().toLowerCase() === "true";
+}
 
 function bytesToHex(bytes: ArrayBuffer): string {
   return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -51,6 +56,7 @@ export function clearSessionCookie(secure: boolean): string {
 }
 
 export async function hasValidSession(request: Request, env: AuthEnv): Promise<boolean> {
+  if (!authEnabled(env)) return true;
   if (!authConfigured(env)) return false;
   const cookie = request.headers.get("cookie") ?? "";
   const match = cookie.match(/(?:^|;\s*)ait_session=([^;]+)/);
