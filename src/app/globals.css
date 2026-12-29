@@ -1,0 +1,170 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4efe6;
+  --bg-elev: #fffaf3;
+  --ink: #1d1914;
+  --muted: #6b6156;
+  --line: #e0d3c2;
+  --accent: #9a4318;
+  --accent-soft: #f3d7c4;
+  --good: #2f6b4f;
+  --warn: #8a5a12;
+  --shadow: 0 10px 30px rgba(60, 40, 20, 0.08);
+  --nav: #fffaf3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161310;
+    --bg-elev: #211c18;
+    --ink: #f4ece2;
+    --muted: #b3a89b;
+    --line: #3a322b;
+    --accent: #e0a06a;
+    --accent-soft: #3a2a20;
+    --good: #8dcaa8;
+    --warn: #e0c07a;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    --nav: #1b1714;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 16%, transparent), transparent 32%),
+    var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+
+.shell { max-width: 1080px; margin: 0 auto; padding: 20px 16px 96px; }
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 20px;
+}
+.brand {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.8rem;
+  margin: 0;
+}
+.lede { margin: 4px 0 0; color: var(--muted); }
+.nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: var(--nav);
+  border-top: 1px solid var(--line);
+}
+.nav a {
+  text-decoration: none;
+  color: var(--muted);
+  text-align: center;
+  padding: 10px 4px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+}
+.nav a.active { background: var(--accent-soft); color: var(--ink); }
+
+.grid { display: grid; gap: 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.card, .panel {
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.card { padding: 16px; }
+.panel { padding: 16px; margin-bottom: 16px; }
+.stat { font-family: Georgia, serif; font-size: 1.7rem; margin: 6px 0 0; }
+.muted { color: var(--muted); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px; }
+
+label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+input, select, textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+textarea { min-height: 80px; resize: vertical; }
+
+.btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: #fffaf3;
+}
+.btn.secondary { background: var(--accent-soft); color: var(--ink); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+
+.item { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.item, .item h3, .item p, .panel, .card { overflow-wrap: anywhere; }
+.item h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.pill {
+  border-radius: 999px;
+  padding: 3px 8px;
+  background: var(--accent-soft);
+  font-size: 0.78rem;
+}
+.pill.warn { background: color-mix(in srgb, var(--warn) 22%, var(--bg-elev)); }
+.chart { display: grid; gap: 8px; }
+.bar {
+  display: grid;
+  grid-template-columns: 72px 1fr 90px;
+  gap: 8px;
+  align-items: center;
+}
+.bar span.track {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+.bar span.fill { display: block; height: 100%; background: var(--accent); }
+.digest-frame {
+  width: 100%;
+  min-height: 720px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+}
+.banner {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  margin-bottom: 12px;
+}
+
+@media (min-width: 860px) {
+  .shell { padding-bottom: 32px; }
+  .nav {
+    position: static;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    margin-bottom: 18px;
+    padding: 8px;
+  }
+}
