@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { sql } from "./db";
 import { convertToPhp } from "./earnings";
 import { evaluateOpportunity, isExpired } from "./filters";
@@ -84,14 +83,14 @@ function mapOpportunity(row: OpportunityRow): Opportunity {
     summary: row.summary,
     locationText: row.location_text,
     employmentText: row.employment_text,
-    openToPh: row.open_to_ph,
-    payoutOk: row.payout_ok,
-    zeroCost: row.zero_cost,
-    partTimeFriendly: row.part_time_friendly,
-    aiRisk: row.ai_risk,
-    needsReview: row.needs_review,
+    openToPh: Boolean(row.open_to_ph),
+    payoutOk: Boolean(row.payout_ok),
+    zeroCost: Boolean(row.zero_cost),
+    partTimeFriendly: Boolean(row.part_time_friendly),
+    aiRisk: Boolean(row.ai_risk),
+    needsReview: Boolean(row.needs_review),
     reviewReasons: row.review_reasons,
-    archived: row.archived,
+    archived: Boolean(row.archived),
     archivedReason: row.archived_reason,
     postedAt: asDate(row.posted_at),
     firstSeenAt: asIso(row.first_seen_at),
@@ -116,8 +115,8 @@ function mapEarning(row: EarningRow): Earning {
 export async function listOpportunities(ownerKey: string, includeArchived = false): Promise<Opportunity[]> {
   const rows = await sql<OpportunityRow>(
     `select * from opportunities
-     where owner_key = $1 and ($2::boolean or archived = false)
-     order by deadline nulls last, first_seen_at desc`,
+     where owner_key = $1 and ($2 = 1 or archived = 0)
+     order by deadline is null, deadline, first_seen_at desc`,
     [ownerKey, includeArchived],
   );
   return rows.map(mapOpportunity);
@@ -146,20 +145,20 @@ export async function getSettings(ownerKey: string): Promise<{ digestFrequency: 
 export async function saveSettings(ownerKey: string, digestFrequency: "weekly" | "daily", digestEmail: string): Promise<void> {
   await sql(
     `insert into settings (owner_key, digest_frequency, digest_email, updated_at)
-     values ($1, $2, $3, now())
-     on conflict (owner_key) do update set digest_frequency = excluded.digest_frequency, digest_email = excluded.digest_email, updated_at = now()`,
+     values ($1, $2, $3, datetime('now'))
+     on conflict (owner_key) do update set digest_frequency = excluded.digest_frequency, digest_email = excluded.digest_email, updated_at = datetime('now')`,
     [ownerKey, digestFrequency, digestEmail],
   );
 }
 
 export async function archiveExpired(ownerKey: string): Promise<number> {
   const today = manilaToday();
-  const rows = await sql<OpportunityRow>("select * from opportunities where owner_key = $1 and archived = false", [ownerKey]);
+  const rows = await sql<OpportunityRow>("select * from opportunities where owner_key = $1 and archived = 0", [ownerKey]);
   let count = 0;
   for (const row of rows) {
     if (isExpired(asDate(row.deadline), today, asDate(row.posted_at), asIso(row.first_seen_at))) {
       await sql(
-        "update opportunities set archived = true, archived_reason = $3, updated_at = now() where id = $1 and owner_key = $2",
+        "update opportunities set archived = true, archived_reason = $3, updated_at = datetime('now') where id = $1 and owner_key = $2",
         [row.id, ownerKey, row.deadline ? "Deadline passed" : "No deadline and older than 60 days"],
       );
       count += 1;
@@ -175,8 +174,8 @@ async function upsertFetched(ownerKey: string, item: RawOpportunity): Promise<"a
   if (!decision.keep) {
     await sql(
       `update opportunities
-       set archived = true, archived_reason = $4, updated_at = now()
-       where owner_key = $1 and source = $2 and source_id = $3 and archived = false and source <> 'manual'`,
+       set archived = true, archived_reason = $4, updated_at = datetime('now')
+       where owner_key = $1 and source = $2 and source_id = $3 and archived = 0 and source <> 'manual'`,
       [ownerKey, item.source, item.sourceId, "No longer matches standing filters"],
     );
     return "skipped";
@@ -191,7 +190,7 @@ async function upsertFetched(ownerKey: string, item: RawOpportunity): Promise<"a
          title = $3, category = $4, link = $5, deadline = $6, pay_or_cost = $7, ph_payout_method = $8,
          summary = $9, location_text = $10, employment_text = $11, open_to_ph = $12, payout_ok = $13,
          zero_cost = $14, part_time_friendly = $15, ai_risk = $16, needs_review = $17, review_reasons = $18,
-         posted_at = $19, updated_at = now()
+         posted_at = $19, updated_at = datetime('now')
        where owner_key = $1 and id = $2`,
       [
         ownerKey,
@@ -226,7 +225,7 @@ async function upsertFetched(ownerKey: string, item: RawOpportunity): Promise<"a
        $1,$2,$3,$4,$5,$6,$7,$8,'not_started','',$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21
      )`,
     [
-      randomUUID(),
+      crypto.randomUUID(),
       ownerKey,
       item.title,
       item.category,
@@ -252,6 +251,57 @@ async function upsertFetched(ownerKey: string, item: RawOpportunity): Promise<"a
   return "added";
 }
 
+export async function refreshSource(
+  ownerKey: string,
+  sourceId: string,
+): Promise<{ added: number; archived: number; report: SourceReport }> {
+  const { SOURCES } = await import("./sources");
+  const source = SOURCES.find((entry) => entry.id === sourceId);
+  if (!source) throw new Error("Unknown source");
+  let fetched: RawOpportunity[] = [];
+  let ok = true;
+  let error: string | undefined;
+  try {
+    fetched = await source.fetch();
+  } catch (caught) {
+    ok = false;
+    error = caught instanceof Error ? caught.message : "Fetch failed";
+  }
+  let added = 0;
+  let kept = 0;
+  const keptKeys = new Set<string>();
+  for (const item of fetched) {
+    const result = await upsertFetched(ownerKey, item);
+    if (result === "added") added += 1;
+    if (result !== "skipped") {
+      kept += 1;
+      keptKeys.add(`${item.source}::${item.sourceId}`);
+    }
+  }
+  if (ok) {
+    const stored = await sql<OpportunityRow>(
+      "select * from opportunities where owner_key = $1 and archived = 0 and source = $2",
+      [ownerKey, sourceId],
+    );
+    for (const row of stored) {
+      if (!keptKeys.has(`${row.source}::${row.source_id}`)) {
+        await sql(
+          "update opportunities set archived = 1, archived_reason = $3, updated_at = datetime('now') where id = $1 and owner_key = $2",
+          [row.id, ownerKey, "No longer matches standing filters"],
+        );
+      }
+    }
+  }
+  const archived = await archiveExpired(ownerKey);
+  const report: SourceReport = { id: source.id, name: source.name, ok, fetched: fetched.length, kept, error };
+  await sql(
+    `insert into fetch_runs (id, owner_key, finished_at, added_count, archived_count, source_report)
+     values ($1, $2, datetime('now'), $3, $4, $5)`,
+    [crypto.randomUUID(), ownerKey, added, archived, JSON.stringify([report])],
+  );
+  return { added, archived, report };
+}
+
 export async function refreshOpportunities(ownerKey: string): Promise<{ added: number; archived: number; report: SourceReport[] }> {
   const { items, report } = await fetchAllSources();
   let added = 0;
@@ -267,7 +317,7 @@ export async function refreshOpportunities(ownerKey: string): Promise<{ added: n
   }
   const successfulSources = new Set(report.filter((entry) => entry.ok).map((entry) => entry.id));
   const stored = await sql<OpportunityRow>(
-    "select * from opportunities where owner_key = $1 and archived = false and source <> 'manual'",
+    "select * from opportunities where owner_key = $1 and archived = 0 and source <> 'manual'",
     [ownerKey],
   );
   for (const row of stored) {
@@ -288,7 +338,7 @@ export async function refreshOpportunities(ownerKey: string): Promise<{ added: n
     const missingFromLatestFetch = successfulSources.has(row.source) && !keptKeys.has(`${row.source}::${row.source_id}`);
     if (!decision.keep || missingFromLatestFetch) {
       await sql(
-        "update opportunities set archived = true, archived_reason = $3, updated_at = now() where id = $1 and owner_key = $2",
+        "update opportunities set archived = true, archived_reason = $3, updated_at = datetime('now') where id = $1 and owner_key = $2",
         [row.id, ownerKey, "No longer matches standing filters"],
       );
     }
@@ -297,21 +347,26 @@ export async function refreshOpportunities(ownerKey: string): Promise<{ added: n
   const fullReport = report.map((entry) => ({ ...entry, kept: keptBySource.get(entry.id) ?? 0 }));
   await sql(
     `insert into fetch_runs (id, owner_key, finished_at, added_count, archived_count, source_report)
-     values ($1, $2, now(), $3, $4, $5::jsonb)`,
-    [randomUUID(), ownerKey, added, archived, JSON.stringify(fullReport)],
+     values ($1, $2, datetime('now'), $3, $4, $5)`,
+    [crypto.randomUUID(), ownerKey, added, archived, JSON.stringify(fullReport)],
   );
   return { added, archived, report: fullReport };
 }
 
 export async function lastFetch(ownerKey: string): Promise<{ finishedAt: string | null; report: SourceReport[] }> {
   const rows = await sql<{ finished_at: string | Date | null; source_report: SourceReport[] | string }>(
-    "select finished_at, source_report from fetch_runs where owner_key = $1 order by started_at desc limit 1",
+    "select finished_at, source_report from fetch_runs where owner_key = $1 order by started_at desc limit 20",
     [ownerKey],
   );
-  const row = rows[0];
-  if (!row) return { finishedAt: null, report: [] };
-  const report = typeof row.source_report === "string" ? (JSON.parse(row.source_report) as SourceReport[]) : row.source_report;
-  return { finishedAt: row.finished_at ? asIso(row.finished_at) : null, report };
+  if (rows.length === 0) return { finishedAt: null, report: [] };
+  const merged = new Map<string, SourceReport>();
+  for (const row of rows) {
+    const report = typeof row.source_report === "string" ? (JSON.parse(row.source_report) as SourceReport[]) : row.source_report;
+    for (const entry of report) {
+      if (!merged.has(entry.id)) merged.set(entry.id, entry);
+    }
+  }
+  return { finishedAt: rows[0].finished_at ? asIso(rows[0].finished_at) : null, report: [...merged.values()] };
 }
 
 export async function createManualOpportunity(
@@ -331,7 +386,7 @@ export async function createManualOpportunity(
   if (!link) throw new Error("Link must be an http or https URL");
   const raw: RawOpportunity = {
     source: "manual",
-    sourceId: randomUUID(),
+    sourceId: crypto.randomUUID(),
     title: input.title.trim(),
     category: input.category as Category,
     link,
@@ -345,7 +400,7 @@ export async function createManualOpportunity(
   };
   if (!raw.title) throw new Error("Title is required");
   const decision = evaluateOpportunity(raw);
-  const id = randomUUID();
+  const id = crypto.randomUUID();
   await sql(
     `insert into opportunities (
        id, owner_key, title, category, link, deadline, pay_or_cost, ph_payout_method, status, notes,
@@ -393,7 +448,7 @@ export async function updateOpportunity(
   const notes = patch.notes ?? current[0].notes;
   const archived = patch.archived ?? current[0].archived;
   await sql(
-    "update opportunities set status = $3, notes = $4, archived = $5, updated_at = now() where id = $1 and owner_key = $2",
+    "update opportunities set status = $3, notes = $4, archived = $5, updated_at = datetime('now') where id = $1 and owner_key = $2",
     [id, ownerKey, status, notes, archived],
   );
   const rows = await sql<OpportunityRow>("select * from opportunities where id = $1 and owner_key = $2", [id, ownerKey]);
@@ -408,7 +463,7 @@ export async function addEarning(
   if (!Number.isFinite(input.amount) || input.amount <= 0) throw new Error("Amount must be greater than zero");
   const rates = await phpRates();
   const converted = convertToPhp(input.amount, input.currency, rates);
-  const id = randomUUID();
+  const id = crypto.randomUUID();
   await sql(
     `insert into earnings (id, owner_key, earned_on, source, amount, currency, platform, amount_php, fx_rate, notes)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,

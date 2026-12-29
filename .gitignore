@@ -1,8 +1,8 @@
 node_modules/
-.next/
-.pglite/
+dist/
+.wrangler/
+.dev.vars
 tmp/
-out/
 coverage/
 *.tsbuildinfo
 .env

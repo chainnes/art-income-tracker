@@ -1,96 +1,63 @@
 # Art Income Tracker — project documentation
 
-This note is for Chai. It explains how the app is built, how data moves, and how to change it later.
-
-## What the system does
-
-The app is a private notebook for art income. It looks for public opportunities, keeps the ones that match your standing rules, lets you add anything a feed missed, and records money you actually receive.
-
-It is meant for a Philippines-based creative practice: commissions, voice and music work, songwriting, Manila theater, creator platforms, donations, contests, and grants.
+This note is for Chai. The app now lives on Cloudflare Pages, not Grok Build.
 
 ## System design
 
-There are four parts:
+There are five parts:
 
-1. **The web app.** Pages for Home, Opportunities, Earnings, Digest, and Settings.
-2. **The database.** Opportunities, earnings, settings, fetch history, and exchange rates.
-3. **The fetchers.** Small readers for public APIs and RSS feeds.
-4. **The digest job.** A GitHub Actions workflow that fetches listings and emails you if mail secrets exist.
+1. **Cloudflare Pages** serves the React screens from `https://art-income-tracker.pages.dev`.
+2. **Pages Functions** handle sign-in and the API.
+3. **D1** stores opportunities, earnings, settings, fetch history, and exchange rates.
+4. **Public feeds** supply new opportunities.
+5. **GitHub Actions** deploys the site and sends the email digest.
 
-The published app is private. Grok Bot sign-in decides who can open it. The app does not have its own login page.
+The free Cloudflare plan is the target. A refresh fetches one source per request so each Pages Function stays small.
 
 ## Data flow
 
-1. You open the app. The server reads your signed-in identity and loads only your rows.
-2. You click **Fetch new items**.
-3. Each source is requested once. If one source fails, the others still run.
-4. Each listing is converted into the same fields: title, category, link, deadline, pay, location, and summary.
-5. Standing filters run:
-   - drop AI-training and voice-cloning work
-   - drop listings closed to the Philippines
-   - drop payout methods that cannot reach the Philippines
-   - drop fee-to-start listings
-   - drop full-time-only roles
-6. New items are saved as **Not started**. Existing items keep your status and notes.
-7. Items past their deadline, or older than 60 days with no deadline, are archived.
-8. Earnings are stored with the original currency and a PHP conversion.
+1. You open the Pages URL.
+2. If the session cookie is missing, the login page asks for the owner password.
+3. The password is checked against the `OWNER_PASSWORD` Pages secret. The code never contains that password.
+4. After sign-in, the API reads and writes only the owner rows in D1.
+5. **Fetch new items** calls the API once per source.
+6. Each listing is normalized, filtered, and saved.
+7. Expired items are archived.
+8. Earnings are converted to PHP with a public daily rate.
 9. The digest page renders new items, this week's deadlines, and this month's earnings.
 
-The scheduled email uses the same fetchers and filters. It cannot read the private app database, so the automatic email focuses on newly fetched opportunities. Log and review earnings in the app; the digest preview includes them.
+The scheduled email still runs in GitHub Actions. It fetches public sources and skips sending until the Gmail secrets exist. Earnings stay in the app database; the digest preview includes them.
+
+## Cloudflare deploy steps
+
+1. In GitHub, add repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+2. Push or merge to `main`.
+3. The deploy workflow creates D1 database `art-income-tracker` if needed, applies migrations, and runs `wrangler pages deploy dist --project-name art-income-tracker`.
+4. In the Cloudflare dashboard, open the Pages project and add secrets `OWNER_PASSWORD` and `SESSION_SECRET`.
+5. Open the `pages.dev` URL from the deploy log and sign in.
+
+If the repository secrets are absent, the workflow prints that deploy was skipped and exits successfully.
 
 ## Beginner-friendly code walkthrough
 
-### `src/lib/sources.ts`
-
-This file is the address book of public sources. Each source has a name, a homepage, a terms note, and a `fetch` function. `fetchAllSources` calls them one by one and records success or failure.
-
-### `src/lib/parsers.ts`
-
-Each parser understands one source's shape. `parseOnlyHiringJobs` reads the Only Hiring JSON. `parseWwrRss` reads We Work Remotely RSS. Parsers throw away empty titles and non-creative jobs.
-
-### `src/lib/filters.ts`
-
-This is the rulebook. `evaluateOpportunity` looks at the listing text and returns whether to keep it. `isExpired` archives old items.
-
-### `src/lib/repo.ts`
-
-This is the database helper. It saves fetched items, manual items, status changes, and earnings. Every query uses parameters such as `$1` and `$2`.
-
-### `src/app/api/...`
-
-These routes are the app's back door for the pages. Each route first checks identity, then reads or writes your data.
-
-### `src/app/opportunities/page.tsx`
-
-This page shows the tracker, the add form, and the fetch button.
-
-### `scripts/send-digest.ts`
-
-This is what GitHub Actions runs. It skips on non-Sunday unless the frequency is daily, prints a digest in dry-run mode, and skips sending when secrets are missing.
+- `functions/_middleware.ts` blocks the app and API until the session cookie is valid.
+- `functions/api/[[path]].ts` is the API: login, opportunities, earnings, digest, settings, and sources.
+- `src/lib/auth.ts` checks the password and signs the session cookie with `SESSION_SECRET`.
+- `src/lib/repo.ts` reads and writes D1.
+- `src/lib/filters.ts` holds the standing rules.
+- `src/pages/` contains the screens.
+- `scripts/deploy-cloudflare.mjs` is what GitHub Actions runs.
 
 ## How to add a new source
 
-1. Confirm the site offers a public API or RSS feed and that its terms allow automated reading.
-2. Save a small sample response in `tests/fixtures/`.
+1. Confirm the site offers a public API or RSS feed and allows automated reading.
+2. Save a small fixture in `tests/fixtures/`.
 3. Add a parser in `src/lib/parsers.ts`.
 4. Add the source to `SOURCES` in `src/lib/sources.ts`.
-5. Add a parser test in `tests/parsers.test.ts`.
-6. Run `npm test`.
-7. Fetch from the Opportunities page and confirm the new items look right.
-
-Do not add a scraper for a site that forbids automated access. Add those leads by hand instead.
+5. Add a parser test and run `npm test`.
 
 ## How to explain it to clients
 
-You can say:
+> I keep a private tracker for art income. It watches public gig, grant, and contest feeds, keeps work that is open to the Philippines and payable here, and ignores anything that wants AI training or voice cloning. I review every lead before I apply. When a project pays, I log it so I can see monthly totals in pesos.
 
-> I use a private tracker for art income. It watches public gig, grant, and contest feeds, keeps only work that is open to the Philippines and payable here, and ignores anything that wants AI training or voice cloning. I still review every lead myself before I apply. When a project pays, I log the amount so I can see monthly totals in pesos.
-
-That explanation is enough for a client. You do not need to share the repository or the email secrets.
-
-## Limits
-
-- No free feed covers every Manila audition or private commission.
-- A listing can be wrong or already filled. Open the original link before applying.
-- Exchange rates are daily public rates, not the exact rate your bank used.
-- The scheduled email stays quiet until Gmail secrets are added.
+Do not share the owner password, Pages secrets, or Cloudflare token.

@@ -1,11 +1,9 @@
-"use client";
-
 import { FormEvent, useEffect, useState } from "react";
 import { formatPhp, type MonthTotal } from "@/lib/earnings";
 import type { Earning } from "@/lib/types";
 import { manilaToday } from "@/lib/text";
 
-export default function EarningsPage() {
+export function EarningsPage() {
   const [items, setItems] = useState<Earning[]>([]);
   const [months, setMonths] = useState<MonthTotal[]>([]);
   const [message, setMessage] = useState("");

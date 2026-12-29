@@ -1,0 +1,2 @@
+OWNER_PASSWORD=choose-a-long-password
+SESSION_SECRET=choose-a-long-random-string

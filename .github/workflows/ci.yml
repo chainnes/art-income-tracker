@@ -18,3 +18,5 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+      - name: Deploy workflow skips without Cloudflare secrets
+        run: npm run deploy

@@ -1,14 +1,11 @@
-"use client";
-
 import { FormEvent, useEffect, useState } from "react";
 
 type Source = { id: string; name: string; homepage: string; terms: string };
 type Report = { id: string; name: string; ok: boolean; fetched: number; kept: number; error?: string };
 
-export default function SettingsPage() {
+export function SettingsPage() {
   const [frequency, setFrequency] = useState<"weekly" | "daily">("weekly");
   const [email, setEmail] = useState("");
-  const [simulated, setSimulated] = useState(false);
   const [sources, setSources] = useState<Source[]>([]);
   const [report, setReport] = useState<Report[]>([]);
   const [message, setMessage] = useState("");
@@ -18,7 +15,6 @@ export default function SettingsPage() {
       .then(([settingsData, sourceData]) => {
         setFrequency(settingsData.settings?.digestFrequency === "daily" ? "daily" : "weekly");
         setEmail(settingsData.settings?.digestEmail ?? "");
-        setSimulated(Boolean(settingsData.viewer?.simulated));
         setSources(sourceData.sources ?? []);
         setReport(sourceData.last?.report ?? []);
       })
@@ -37,7 +33,6 @@ export default function SettingsPage() {
 
   return (
     <main>
-      {simulated ? <p className="banner">Local preview is using a simulated viewer, not a real sign-in.</p> : null}
       <section className="panel">
         <h2>Digest settings</h2>
         <p className="muted">Default is weekly on Sunday around 8:00 PM Philippine Time. The GitHub Actions workflow reads DIGEST_FREQUENCY and skips sending until email secrets exist.</p>

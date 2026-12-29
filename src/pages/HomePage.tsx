@@ -1,11 +1,9 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { formatPhp } from "@/lib/earnings";
 import { CATEGORY_LABELS, type Earning, type Opportunity } from "@/lib/types";
 import { manilaMonth, manilaToday } from "@/lib/text";
 
-export default function HomePage() {
+export function HomePage() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [earnings, setEarnings] = useState<Earning[]>([]);
   const [message, setMessage] = useState("Loading your tracker…");

@@ -1,9 +1,7 @@
-"use client";
-
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS, STATUSES, STATUS_LABELS, type Category, type Opportunity, type OpportunityStatus } from "@/lib/types";
 
-export default function OpportunitiesPage() {
+export function OpportunitiesPage() {
   const [items, setItems] = useState<Opportunity[]>([]);
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
@@ -36,15 +34,25 @@ export default function OpportunitiesPage() {
   async function refresh() {
     setBusy(true);
     setMessage("Fetching public sources…");
-    const response = await fetch("/api/opportunities", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "refresh" }),
-    });
-    const data = await response.json();
+    const sourcesResponse = await fetch("/api/sources");
+    const sourcesData = await sourcesResponse.json();
+    let added = 0;
+    let archived = 0;
+    let failed = 0;
+    for (const source of sourcesData.sources ?? []) {
+      const response = await fetch("/api/opportunities", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "refresh", source: source.id }),
+      });
+      const data = await response.json();
+      if (!response.ok || data.report?.ok === false) failed += 1;
+      added += data.added ?? 0;
+      archived += data.archived ?? 0;
+    }
     await load();
     setBusy(false);
-    setMessage(response.ok ? `Added ${data.added ?? 0} new items. Archived ${data.archived ?? 0} expired items.` : data.error || "Refresh failed.");
+    setMessage(`Added ${added} new items. Archived ${archived} expired items.${failed ? ` ${failed} sources failed.` : ""}`);
   }
 
   async function onCreate(event: FormEvent<HTMLFormElement>) {
@@ -136,7 +144,7 @@ export default function OpportunitiesPage() {
       </section>
 
       <section className="panel">
-        <h2>{visible.length} items</h2>
+        <h2>{visible.length === 1 ? "1 item" : `${visible.length} items`}</h2>
         {visible.length === 0 ? <p className="muted">No opportunities yet. Fetch public sources or add one by hand.</p> : null}
         {visible.slice(0, visibleCount).map((item) => (
           <article className="item" key={item.id}>

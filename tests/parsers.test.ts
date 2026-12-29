@@ -5,7 +5,7 @@ import {
   parseHimalayasJobs,
   parseIndieBridgeAtom,
   parseJobicyJobs,
-  parseOnlyHiringJobs,
+  parseOnlyHiringRss,
   parseWwrRss,
 } from "../src/lib/parsers";
 
@@ -14,11 +14,11 @@ function fixture(name: string): string {
 }
 
 describe("source parsers", () => {
-  it("parses Only Hiring art jobs and drops high scam scores", () => {
-    const items = parseOnlyHiringJobs(JSON.parse(fixture("onlyhiring.json")));
-    expect(items.map((item) => item.sourceId)).toEqual(["art1", "voiceclone"]);
+  it("parses Only Hiring RSS art jobs", () => {
+    const items = parseOnlyHiringRss(fixture("onlyhiring.xml"));
+    expect(items).toHaveLength(1);
+    expect(items[0].title).toBe("2D Artist");
     expect(items[0].category).toBe("art_design");
-    expect(items[0].payOrCost).toContain("PayPal");
   });
 
   it("parses Jobicy design listings", () => {

@@ -1,8 +1,6 @@
-"use client";
-
 import { useEffect, useState } from "react";
 
-export default function DigestPage() {
+export function DigestPage() {
   const [html, setHtml] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("Building a sample of this week's digest…");
