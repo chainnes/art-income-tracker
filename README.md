@@ -116,3 +116,51 @@ The Resend test sender `onboarding@resend.dev` can deliver only to the email add
 ## Sources
 
 The app reads public feeds: Only Hiring RSS, Jobicy, Himalayas, Remotive, We Work Remotely RSS, Working Nomads, Remote OK, IndieBridge, FreeTender, and Grants.gov. It does not scrape sites whose terms forbid automated access.
+
+---
+
+## Portfolio summary
+
+**Art Income Tracker** is listed on [charlenecordero.com/portfolio](https://charlenecordero.com/portfolio) under **AI & Automation**.
+
+Tracker for art, voice, and music gigs, with eligibility filters, PHP earnings logs, monthly totals, and an email digest.
+
+- **Portfolio status:** Live
+- **Live demo:** [https://art-income-tracker.pages.dev](https://art-income-tracker.pages.dev)
+- **Portfolio tags:** TypeScript, GitHub Actions, Web app
+
+## Project structure
+
+Top-level files and folders:
+
+```
+.dev.vars.example
+.env.example
+.github/
+.gitignore
+README.md
+docs/
+eslint.config.mjs
+functions/
+index.html
+migrations/
+package-lock.json
+package.json
+public/
+scripts/
+src/
+tests/
+tsconfig.json
+vite.config.ts
+vitest.config.mts
+wrangler.jsonc
+```
+
+## Roadmap
+
+- More opportunity sources
+- Charts for earnings over time
+
+## License
+
+No license file is included yet. Until one is added, all rights are reserved by the author. Ask before reusing the code or content.
