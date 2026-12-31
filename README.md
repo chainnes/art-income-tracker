@@ -11,7 +11,7 @@ The live address is meant to be `https://art-income-tracker.pages.dev`. If that 
 - Standing filters: open to the Philippines, payable to the Philippines, ₱0 to start, part-time friendly, and no AI-training or voice-cloning terms
 - Automatic archive of expired items
 - Earnings log with PHP conversion and monthly totals
-- Digest preview, plus a GitHub Actions email that skips until Gmail secrets exist
+- Digest preview, plus a GitHub Actions email that sends with Resend and skips until a mail key exists
 - Opens directly for this prototype. Owner sign-in code is present but off unless `AUTH_ENABLED` is set to `true`
 - Basic rate limiting on write API routes
 
@@ -33,9 +33,11 @@ flowchart TD
     K -->|No| L[Skip deploy]
     K -->|Yes| M[Apply D1 migrations]
     M --> N[wrangler pages deploy]
-    O[GitHub Actions digest] --> P{Gmail secrets set?}
-    P -->|No| Q[Skip email]
-    P -->|Yes| R[Send digest]
+    O[GitHub Actions digest] --> P{RESEND_API_KEY set?}
+    P -->|Yes| R[Send with Resend]
+    P -->|No| S{Gmail fallback set?}
+    S -->|Yes| T[Send with Gmail]
+    S -->|No| Q[Skip email]
 ```
 
 ## Tech stack
@@ -47,7 +49,7 @@ flowchart TD
 | Database | D1, binding `DB`, database name `art-income-tracker` |
 | Sign-in | Off by default. Optional later with `AUTH_ENABLED=true` plus Pages secrets |
 | Front end | Vite, React, TypeScript |
-| Email | GitHub Actions with Gmail SMTP; Resend optional |
+| Email | GitHub Actions with the Resend REST API; Gmail optional fallback |
 
 ## Setup
 
@@ -81,21 +83,26 @@ npx wrangler pages secret put SESSION_SECRET --project-name art-income-tracker
 
 ## Turn on email
 
-The digest workflow still runs from GitHub Actions. It skips until these repository secrets exist:
+The digest workflow sends through the Resend REST API. Add this repository secret:
 
-- `GMAIL_ADDRESS`
-- `GMAIL_APP_PASSWORD`
-- `DIGEST_TO`
+- `RESEND_API_KEY` — create it at [Resend API keys](https://resend.com/api-keys)
 
-Optional: `RESEND_API_KEY`, `DIGEST_FROM`, and repository variable `DIGEST_FREQUENCY` (`weekly` or `daily`).
+Optional repository secrets:
 
-### Make a Gmail app password
+- `RESEND_FROM` — defaults to `Art Income <onboarding@resend.dev>`
+- `DIGEST_TO` — defaults to `charlenecordero28@gmail.com`
+- `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` — used only when `RESEND_API_KEY` is missing
 
-1. Turn on 2-Step Verification for the Google account.
-2. Open [Google app passwords](https://myaccount.google.com/apppasswords).
-3. Create a password named `Art Income Tracker`.
-4. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
-5. Add `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and `DIGEST_TO`.
+If neither Resend nor Gmail is configured, the workflow skips sending and exits successfully. Repository variable `DIGEST_FREQUENCY` can be `weekly` or `daily`.
+
+The Resend test sender `onboarding@resend.dev` can deliver only to the email address on the Resend account. After a domain is verified, set `RESEND_FROM` to an address on that domain.
+
+### Add the Resend key
+
+1. Create a Resend API key.
+2. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
+3. Add `RESEND_API_KEY`.
+4. Optionally add `RESEND_FROM` and `DIGEST_TO`.
 
 ## Usage
 

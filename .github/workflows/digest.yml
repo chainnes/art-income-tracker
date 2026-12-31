@@ -17,12 +17,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Send digest or skip if email secrets are missing
+      - name: Send digest with Resend, or skip if no mail key is set
         env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          DIGEST_TO: ${{ secrets.DIGEST_TO }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          DIGEST_TO: ${{ secrets.DIGEST_TO }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          DIGEST_FROM: ${{ secrets.DIGEST_FROM }}
           DIGEST_FREQUENCY: ${{ vars.DIGEST_FREQUENCY }}
         run: npm run digest

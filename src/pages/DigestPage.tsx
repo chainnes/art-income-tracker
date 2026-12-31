@@ -20,7 +20,7 @@ export function DigestPage() {
     <main>
       <section className="panel">
         <h2>Email digest preview</h2>
-        <p className="muted">This is the same layout the Sunday email uses. Sending stays off until Gmail secrets are added, and this preview never sends mail.</p>
+        <p className="muted">This is the same layout the Sunday email uses. Sending stays off until RESEND_API_KEY is added, and this preview never sends mail.</p>
         {message ? <p className="banner">{message}</p> : <p className="banner">{subject}</p>}
         {html ? <iframe className="digest-frame" title="Digest preview" srcDoc={html} /> : null}
       </section>

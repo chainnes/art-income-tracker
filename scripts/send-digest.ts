@@ -74,7 +74,12 @@ async function main() {
     return;
   }
 
-  const result = await sendDigestEmail({ subject: digest.subject, html: digest.html, text: digest.text });
+  const result = await sendDigestEmail({
+    subject: digest.subject,
+    html: digest.html,
+    text: digest.text,
+    idempotencyKey: `art-income-digest/${today}/${frequency()}`,
+  });
   if (result.skipped) {
     console.log(`digest: skipped sending (${result.reason})`);
     return;
