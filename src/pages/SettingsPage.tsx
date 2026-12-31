@@ -35,7 +35,7 @@ export function SettingsPage() {
     <main>
       <section className="panel">
         <h2>Digest settings</h2>
-        <p className="muted">Default is weekly on Sunday around 8:00 PM Philippine Time. The GitHub Actions workflow reads DIGEST_FREQUENCY and skips sending until email secrets exist.</p>
+        <p className="muted">Default is weekly on Sunday around 8:00 PM Philippine Time. The GitHub Actions workflow reads DIGEST_FREQUENCY and sends with Resend when RESEND_API_KEY is set.</p>
         {message ? <p className="banner">{message}</p> : null}
         <form className="grid" onSubmit={onSave}>
           <label>Frequency

@@ -27,7 +27,7 @@ The free Cloudflare plan is the target. A refresh fetches one source per request
 8. Earnings are converted to PHP with a public daily rate.
 9. The digest page renders new items, this week's deadlines, and this month's earnings.
 
-The scheduled email still runs in GitHub Actions. It fetches public sources and skips sending until the Gmail secrets exist. Earnings stay in the app database; the digest preview includes them.
+The scheduled email still runs in GitHub Actions. It fetches public sources and sends through Resend when `RESEND_API_KEY` is set. If that key is missing, it falls back to Gmail. If neither is configured, it skips sending. The default recipient is `DIGEST_TO`, or `charlenecordero28@gmail.com` when that secret is unset. The default sender is `RESEND_FROM`, or `Art Income <onboarding@resend.dev>`. Earnings stay in the app database; the digest preview includes them.
 
 ## Cloudflare deploy steps
 
